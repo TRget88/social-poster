@@ -17,6 +17,7 @@ import collections
 import csv
 import datetime as dt
 import hashlib
+import http.client
 import json
 import mimetypes
 import os
@@ -67,6 +68,10 @@ class PosterError(Exception):
     """A problem to show the user without a traceback."""
 
 
+class NotSetUp(PosterError):
+    """An account whose settings have not been filled in yet."""
+
+
 class ApiError(PosterError):
     def __init__(self, label, status, body=b""):
         snippet = body[:300].decode("utf-8", "replace") if isinstance(body, bytes) else str(body)[:300]
@@ -106,6 +111,9 @@ def call(label, method, url, headers=None, body=None, payload=None):
     except (urllib.error.URLError, OSError) as error:
         reason = getattr(error, "reason", error)
         raise PosterError(f"{label} could not be reached. {reason}") from None
+    except (ValueError, http.client.HTTPException):
+        # The error text can quote the address, and the address may be a secret.
+        raise PosterError(f"{label} has an address that can't be used, check its line in the .env file") from None
     if status >= 400:
         raise ApiError(label, status, data)
     return status, response_headers, data
@@ -450,7 +458,7 @@ class App:
 def x_token_request(form):
     client_id = os.environ.get("X_CLIENT_ID")
     if not client_id:
-        raise PosterError("X_CLIENT_ID is not set")
+        raise NotSetUp("X_CLIENT_ID is not set")
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
     secret = os.environ.get("X_CLIENT_SECRET")
     if secret:
@@ -477,7 +485,7 @@ def x_access_token(app, account):
     env = account["env"]
     entry = load_json(app.tokens_path, {}).get("x", {}).get(env)
     if not entry:
-        raise PosterError(f"X is not authorized for this account yet, run auth x {account['names'][0]}")
+        raise NotSetUp(f"X is not authorized for this account yet, run auth x {account['names'][0]}")
     if entry.get("expires_at", 0) - time.time() < 120:
         if not entry.get("refresh_token"):
             raise PosterError(f"the X authorization has expired, run auth x {account['names'][0]}")
@@ -586,7 +594,7 @@ def auth_x(app, account, timeout=300):
 def linkedin_token(account):
     token = os.environ.get(f"{account['env']}_TOKEN")
     if not token:
-        raise PosterError(f"{account['env']}_TOKEN is not set")
+        raise NotSetUp(f"{account['env']}_TOKEN is not set")
     return token
 
 
@@ -673,7 +681,7 @@ def bluesky_session(account):
     handle = os.environ.get(f"{env}_HANDLE")
     password = os.environ.get(f"{env}_APP_PASSWORD")
     if not handle or not password:
-        raise PosterError(f"{env}_HANDLE and {env}_APP_PASSWORD are not both set")
+        raise NotSetUp(f"{env}_HANDLE and {env}_APP_PASSWORD are not both set")
     server = os.environ.get(f"{env}_PDS", "https://bsky.social").rstrip("/")
     session = call_json(
         "Bluesky", "POST", f"{server}/xrpc/com.atproto.server.createSession",
@@ -723,7 +731,7 @@ def mastodon_settings(account):
     instance = os.environ.get(f"{env}_INSTANCE")
     token = os.environ.get(f"{env}_TOKEN")
     if not instance or not token:
-        raise PosterError(f"{env}_INSTANCE and {env}_TOKEN are not both set")
+        raise NotSetUp(f"{env}_INSTANCE and {env}_TOKEN are not both set")
     if not instance.startswith("http"):
         instance = "https://" + instance
     return instance.rstrip("/"), token
@@ -769,7 +777,7 @@ def check_mastodon(app, account):
 def discord_webhook(account):
     url = os.environ.get(f"{account['env']}_WEBHOOK")
     if not url:
-        raise PosterError(f"{account['env']}_WEBHOOK is not set")
+        raise NotSetUp(f"{account['env']}_WEBHOOK is not set")
     return url
 
 
@@ -1032,6 +1040,8 @@ def cmd_check(app, args):
         label = f"{account['platform']} {account['names'][0]}"
         try:
             print(f"ok       {label:<28} {CHECKERS[account['platform']](app, account)}")
+        except NotSetUp as error:
+            print(f"not set  {label:<28} {error}")
         except PosterError as error:
             bad += 1
             print(f"not ok   {label:<28} {error}")

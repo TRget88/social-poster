@@ -65,6 +65,8 @@ The menu names below are from memory and each site moves them around. If one is 
 
 Anyone who has a webhook address can post in that channel, so treat it like a password.
 
+For a first test, make a private channel that only you can see, add a webhook for it and put the address in `DISCORD_TEST_WEBHOOK`. A row whose account is `test` goes there.
+
 ### Bluesky
 
 1. Open Settings, Privacy and Security, App Passwords, and add one.
@@ -111,7 +113,7 @@ Each run ends by naming the account it was approved for. If it names the wrong o
 python poster.py check
 ```
 
-This signs in to every account and reports who it reached. It posts nothing.
+This signs in to every account and reports who it reached. It posts nothing. A line that starts with `not set` is an account you have not filled in yet, and `not ok` is one that failed.
 
 ## The CSV
 
@@ -134,7 +136,7 @@ The tool reads every `.csv` file in the `posts` folder. The header is `date,time
 | linkedin | `founder`, `personal`, `owner` | Your LinkedIn profile |
 | bluesky | `nurbly`, `nurbly.bsky.social` | The Nurbly Bluesky account |
 | mastodon | `founder`, `nurbly`, `nurbly_platform` | Whichever account the token belongs to |
-| discord | `welcome`, `announcements`, `show-your-work`, `questions` | That channel's webhook |
+| discord | `welcome`, `announcements`, `show-your-work`, `questions`, `test` | That channel's webhook |
 
 To add or rename an account, edit `poster.config.json`. Each entry has a platform, the names a row may use, and the prefix of its lines in `.env`.
 

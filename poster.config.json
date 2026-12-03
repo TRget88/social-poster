@@ -10,6 +10,7 @@
     {"platform": "discord", "names": ["welcome"], "env": "DISCORD_WELCOME"},
     {"platform": "discord", "names": ["announcements"], "env": "DISCORD_ANNOUNCEMENTS"},
     {"platform": "discord", "names": ["show-your-work"], "env": "DISCORD_SHOW_YOUR_WORK"},
-    {"platform": "discord", "names": ["questions"], "env": "DISCORD_QUESTIONS"}
+    {"platform": "discord", "names": ["questions"], "env": "DISCORD_QUESTIONS"},
+    {"platform": "discord", "names": ["test", "bot-test"], "env": "DISCORD_TEST"}
   ]
 }

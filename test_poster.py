@@ -273,6 +273,41 @@ class RunTests(PosterCase):
         self.run_live()
         self.assertEqual(len(self.net.sent_to("discord.test")), 2)
 
+    def test_a_bad_address_never_shows_the_secret(self):
+        self.write_csv([["2026-12-14", "09:15", "discord", "announcements", "hello", "", ""]])
+        self.approve_all()
+
+        def broken(method, url, headers=None, body=None, timeout=60):
+            raise ValueError(f"unknown url type: {url!r}")
+
+        with mock.patch.object(poster, "TRANSPORT", broken):
+            code, output = self.run_live()
+            check_code, check_output = self.quiet(poster.cmd_check, self.app())
+        self.assertEqual(code, 1)
+        self.assertEqual(check_code, 1)
+        self.assertIn("address that can't be used", output)
+        ledger_text = (self.posts / "posted.json").read_text(encoding="utf-8")
+        log_text = (self.posts / "poster.log").read_text(encoding="utf-8")
+        for text in (output, check_output, ledger_text, log_text):
+            self.assertNotIn("SECRETPART", text)
+
+    def test_check_tells_not_set_apart_from_failed(self):
+        os.environ.pop("MASTODON_TOKEN")
+        self.net.add("discord.test", body={"name": "Poster hook", "token": "SECRETPART"})
+        self.net.add("/v2/userinfo", body={"name": "Test Person"})
+        self.net.add("createSession", body={"accessJwt": "j", "did": "d", "handle": "nurbly.bsky.social"})
+        code, output = self.quiet(poster.cmd_check, self.app())
+        self.assertEqual(code, 0)
+        self.assertIn("not set  x founder", output)
+        self.assertIn("not set  mastodon founder", output)
+        self.assertIn("ok       discord announcements", output)
+        self.assertIn("webhook Poster hook", output)
+        self.assertNotIn("SECRETPART", output)
+        self.net.routes.insert(0, ("discord.test", 404, {}, {"message": "Unknown Webhook"}))
+        code, output = self.quiet(poster.cmd_check, self.app())
+        self.assertEqual(code, 1)
+        self.assertIn("not ok   discord announcements", output)
+
     def test_discord_payload_cannot_ping_everyone(self):
         self.write_csv([["2026-12-14", "09:15", "discord", "announcements", "hello @everyone", "", ""]])
         self.net.add("discord.test", body={"id": "42"})

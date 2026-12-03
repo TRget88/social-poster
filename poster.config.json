@@ -1,0 +1,15 @@
+{
+  "posts_dir": "../posts",
+  "max_late_hours": 12,
+  "accounts": [
+    {"platform": "x", "names": ["founder", "personal", "owner"], "env": "X_FOUNDER"},
+    {"platform": "x", "names": ["nurbly", "nurbly_platform", "brand"], "env": "X_NURBLY"},
+    {"platform": "linkedin", "names": ["founder", "personal", "owner"], "env": "LINKEDIN_FOUNDER"},
+    {"platform": "bluesky", "names": ["nurbly", "nurbly.bsky.social"], "env": "BLUESKY_NURBLY"},
+    {"platform": "mastodon", "names": ["founder", "nurbly", "nurbly_platform"], "env": "MASTODON"},
+    {"platform": "discord", "names": ["welcome"], "env": "DISCORD_WELCOME"},
+    {"platform": "discord", "names": ["announcements"], "env": "DISCORD_ANNOUNCEMENTS"},
+    {"platform": "discord", "names": ["show-your-work"], "env": "DISCORD_SHOW_YOUR_WORK"},
+    {"platform": "discord", "names": ["questions"], "env": "DISCORD_QUESTIONS"}
+  ]
+}
